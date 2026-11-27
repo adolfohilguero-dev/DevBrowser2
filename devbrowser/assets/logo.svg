@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00d9ff"/>
+      <stop offset="0.52" stop-color="#087bff"/>
+      <stop offset="1" stop-color="#003fc7"/>
+    </linearGradient>
+    <linearGradient id="brackets" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00cfff"/>
+      <stop offset="1" stop-color="#087bff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Transparent background; orbital ring -->
+  <g fill="none" stroke="url(#orbit)" stroke-linecap="round" filter="url(#glow)">
+    <ellipse cx="256" cy="256" rx="211" ry="104"
+             transform="rotate(-25 256 256)" stroke-width="23"
+             stroke-dasharray="1010 320" stroke-dashoffset="145"/>
+  </g>
+
+  <!-- Code brackets -->
+  <g fill="none" stroke="url(#brackets)" stroke-width="27"
+     stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M204 181 L137 256 L204 331"/>
+    <path d="M308 181 L375 256 L308 331"/>
+  </g>
+
+  <!-- Central slash -->
+  <path d="M282 151 L224 361" fill="none" stroke="#f4f8ff"
+        stroke-width="29" stroke-linecap="square"/>
+
+  <!-- Small highlights -->
+  <path d="M80 323 C119 390 216 405 300 374"
+        fill="none" stroke="#00d9ff" stroke-width="5"
+        stroke-linecap="round" opacity=".8"/>
+</svg>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>DevBrowser</title>
+<style>
+  :root{
+    --bg: #080b10;
+    --panel: #0d131c;
+    --raised: #121a25;
+    --line: #1b2430;
+    --text: #e9eef5;
+    --muted: #6b7686;
+    --cyan: #00d9ff;
+    --blue: #2f6fed;
+    --deep: #0a3fc4;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter","Segoe UI",system-ui,sans-serif;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,0.045) 1px, transparent 0);
+    background-size: 22px 22px;
+    display:flex;
+    flex-direction:column;
+    min-height:100vh;
+  }
+  .mono{ font-family:"JetBrains Mono","Cascadia Code",Consolas,monospace; }
+
+  /* top id strip */
+  .idbar{
+    display:flex; align-items:center; gap:10px;
+    padding:18px 28px 0 28px;
+  }
+  .idbar svg{ width:26px; height:26px; }
+  .idbar span{
+    font-family:"JetBrains Mono",monospace;
+    font-size:13px; color:var(--muted); letter-spacing:.2px;
+  }
+  .idbar b{ color:var(--text); font-weight:600; }
+
+  main{
+    flex:1;
+    display:grid;
+    grid-template-columns: minmax(260px,340px) 1fr;
+    gap:40px;
+    padding:28px 28px 0 28px;
+    max-width:1180px;
+    width:100%;
+    margin:0 auto;
+  }
+
+  /* LEFT: command prompt + quick open */
+  .left{ display:flex; flex-direction:column; gap:22px; }
+
+  .prompt{
+    display:flex; align-items:center; gap:10px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:12px 14px;
+  }
+  .prompt .chevron{ color:var(--cyan); font-family:"JetBrains Mono",monospace; font-size:15px; }
+  .prompt input{
+    flex:1; background:none; border:none; outline:none;
+    color:var(--text); font-family:"JetBrains Mono",monospace; font-size:14px;
+  }
+  .prompt input::placeholder{ color:var(--muted); }
+  .prompt .caret{
+    width:7px; height:16px; background:var(--cyan);
+    animation: blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .section-label{
+    font-size:12px; color:var(--muted); letter-spacing:.2px;
+  }
+
+  .quickopen{ display:flex; flex-direction:column; border-top:1px solid var(--line); }
+  .qo-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 4px; border-bottom:1px solid var(--line);
+    cursor:pointer; text-decoration:none; color:inherit;
+  }
+  .qo-row:hover{ background:var(--raised); }
+  .qo-left{ display:flex; align-items:center; gap:12px; }
+  .qo-dot{ width:8px; height:8px; border-radius:50%; background:var(--blue); }
+  .qo-name{ font-size:14px; }
+  .qo-key{
+    font-family:"JetBrains Mono",monospace; font-size:11px; color:var(--muted);
+    border:1px solid var(--line); border-radius:3px; padding:2px 6px;
+  }
+
+  /* RIGHT: pinned destinations, grouped, no identical cards */
+  .right{ display:flex; flex-direction:column; gap:26px; padding-top:2px; }
+
+  .hero{ display:flex; align-items:center; gap:18px; margin-bottom:4px; }
+  .hero svg{ width:46px; height:46px; flex-shrink:0; }
+  .hero h1{
+    font-size:26px; font-weight:600; letter-spacing:-.2px;
+  }
+  .hero h1 .accent{ color:var(--cyan); }
+  .hero p{ font-size:13px; color:var(--muted); margin-top:2px; }
+
+  .group{ display:flex; flex-direction:column; gap:10px; }
+  .group-title{ font-size:12px; color:var(--muted); padding-bottom:6px; border-bottom:1px solid var(--line); }
+
+  .dest-list{ display:flex; flex-direction:column; }
+  .dest{
+    display:flex; align-items:center; gap:14px;
+    padding:11px 2px; border-bottom:1px solid var(--line);
+    text-decoration:none; color:inherit;
+  }
+  .dest:hover .dest-name{ color:var(--cyan); }
+  .dest:last-child{ border-bottom:none; }
+  .mono-square{
+    width:30px; height:30px; border-radius:3px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:"JetBrains Mono",monospace; font-weight:700; font-size:13px;
+    background:var(--raised); border:1px solid var(--line); color:var(--text);
+    flex-shrink:0;
+  }
+  .dest-name{ font-size:14px; }
+  .dest-url{ font-size:12px; color:var(--muted); font-family:"JetBrains Mono",monospace; margin-left:auto; }
+
+  /* status bar, editor-style */
+  .statusbar{
+    margin-top:28px;
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--deep);
+    padding:7px 22px;
+    font-family:"JetBrains Mono",monospace;
+    font-size:12px;
+    color:#dce8ff;
+  }
+  .statusbar .pulse{
+    display:inline-block; width:7px; height:7px; border-radius:50%;
+    background:#43e97b; margin-right:7px;
+  }
+
+  @media (max-width: 760px){
+    main{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="idbar">
+    <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#00d9ff"/><stop offset="1" stop-color="#003fc7"/>
+        </linearGradient>
+      </defs>
+      <path d="M204 181 L137 256 L204 331" fill="none" stroke="url(#g1)" stroke-width="30" stroke-linecap="square"/>
+      <path d="M308 181 L375 256 L308 331" fill="none" stroke="url(#g1)" stroke-width="30" stroke-linecap="square"/>
+      <path d="M282 151 L224 361" fill="none" stroke="#f4f8ff" stroke-width="30" stroke-linecap="square"/>
+    </svg>
+    <span class="mono"><b>devbrowser</b> · panel de inicio</span>
+  </div>
+
+  <main>
+    <div class="left">
+      <form class="prompt" id="searchForm">
+        <span class="chevron">&gt;</span>
+        <input id="searchInput" type="text" autocomplete="off" placeholder="buscar o escribir una URL..." autofocus>
+        <span class="caret"></span>
+      </form>
+
+      <div>
+        <div class="section-label">Abrir rápido</div>
+        <div class="quickopen">
+          <a class="qo-row" href="https://github.com">
+            <div class="qo-left"><span class="qo-dot"></span><span class="qo-name">GitHub</span></div>
+            <span class="qo-key">Ctrl+1</span>
+          </a>
+          <a class="qo-row" href="https://stackoverflow.com">
+            <div class="qo-left"><span class="qo-dot" style="background:#ff8a3d"></span><span class="qo-name">Stack Overflow</span></div>
+            <span class="qo-key">Ctrl+2</span>
+          </a>
+          <a class="qo-row" href="https://developer.mozilla.org">
+            <div class="qo-left"><span class="qo-dot" style="background:#ffb13d"></span><span class="qo-name">MDN Web Docs</span></div>
+            <span class="qo-key">Ctrl+3</span>
+          </a>
+          <a class="qo-row" href="https://learn.microsoft.com">
+            <div class="qo-left"><span class="qo-dot" style="background:#43e97b"></span><span class="qo-name">Microsoft Learn</span></div>
+            <span class="qo-key">Ctrl+4</span>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Atajos de búsqueda</div>
+        <div class="quickopen">
+          <div class="qo-row" style="cursor:default;">
+            <span class="qo-name mono">so: &lt;consulta&gt;</span><span class="qo-key">Stack Overflow</span>
+          </div>
+          <div class="qo-row" style="cursor:default;">
+            <span class="qo-name mono">mdn: &lt;consulta&gt;</span><span class="qo-key">MDN</span>
+          </div>
+          <div class="qo-row" style="cursor:default;">
+            <span class="qo-name mono">gh: &lt;consulta&gt;</span><span class="qo-key">GitHub</span>
+          </div>
+          <div class="qo-row" style="cursor:default;">
+            <span class="qo-name mono">npm: &lt;paquete&gt;</span><span class="qo-key">npm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="hero">
+        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#00d9ff"/><stop offset="1" stop-color="#003fc7"/>
+            </linearGradient>
+          </defs>
+          <g fill="none" stroke="url(#g2)" stroke-linecap="round">
+            <ellipse cx="256" cy="256" rx="211" ry="104" transform="rotate(-25 256 256)" stroke-width="23" stroke-dasharray="1010 320" stroke-dashoffset="145"/>
+          </g>
+          <path d="M204 181 L137 256 L204 331" fill="none" stroke="url(#g2)" stroke-width="27" stroke-linecap="square"/>
+          <path d="M308 181 L375 256 L308 331" fill="none" stroke="url(#g2)" stroke-width="27" stroke-linecap="square"/>
+          <path d="M282 151 L224 361" fill="none" stroke="#f4f8ff" stroke-width="29" stroke-linecap="square"/>
+        </svg>
+        <div>
+          <h1>Dev<span class="accent">Browser</span></h1>
+          <p>Un navegador pensado para leer documentación, no para perder tiempo.</p>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">Documentación</div>
+        <div class="dest-list">
+          <a class="dest" href="https://docs.python.org/es/3/">
+            <span class="mono-square">Py</span>
+            <span class="dest-name">Python Docs</span>
+            <span class="dest-url">docs.python.org</span>
+          </a>
+          <a class="dest" href="https://devdocs.io">
+            <span class="mono-square">{ }</span>
+            <span class="dest-name">DevDocs</span>
+            <span class="dest-url">devdocs.io</span>
+          </a>
+          <a class="dest" href="https://code.visualstudio.com/docs">
+            <span class="mono-square">VS</span>
+            <span class="dest-name">VS Code Docs</span>
+            <span class="dest-url">code.visualstudio.com</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">Comunidad</div>
+        <div class="dest-list">
+          <a class="dest" href="https://news.ycombinator.com">
+            <span class="mono-square">Y</span>
+            <span class="dest-name">Hacker News</span>
+            <span class="dest-url">news.ycombinator.com</span>
+          </a>
+          <a class="dest" href="https://www.reddit.com/r/programming/">
+            <span class="mono-square">r/</span>
+            <span class="dest-name">r/programming</span>
+            <span class="dest-url">reddit.com</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="statusbar">
+    <span><span class="pulse"></span>listo</span>
+    <span>devbrowser 1.0 · modo desarrollador</span>
+  </div>
+
+<script>
+  document.getElementById('searchForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const q = document.getElementById('searchInput').value.trim();
+    if(!q) return;
+    window.location.href = 'devbrowser://navigate?q=' + encodeURIComponent(q);
+  });
+</script>
+</body>
+</html>
