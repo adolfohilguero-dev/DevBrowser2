@@ -1,0 +1,47 @@
+name: Compilar EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compilar
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+
+          $main = Get-ChildItem -Recurse -Filter main.py | Where-Object { $_.FullName -notmatch 'venv' } | Select-Object -First 1
+          $dir = $main.DirectoryName
+          $req = ""
+
+          if (Test-Path "$dir\requirements.txt") {
+            pip install -r "$dir\requirements.txt"
+            $req = Get-Content "$dir\requirements.txt" -Raw
+          }
+
+          $opts = @("--noconfirm","--clean","--onefile","--windowed","--name","DevBrowser","--paths",$dir)
+          if (Test-Path "$dir\assets") { $opts += @("--add-data","$dir\assets;assets") }
+          if (Test-Path "$dir\assets\icon.ico") { $opts += @("--icon","$dir\assets\icon.ico") }
+
+          foreach ($lib in "PyQt5","PyQt6","PySide2","PySide6") {
+            if ($req -match $lib) { $opts += @("--collect-all",$lib) }
+          }
+
+          $opts += $main.FullName
+          pyinstaller @opts
+
+      - name: Subir EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DevBrowser-exe
+          path: dist/*.exe
